@@ -415,9 +415,11 @@ ScriptInstance *GDScript::instance_create(Object *p_this) {
 
 	if (top->native.is_valid()) {
 		if (!p_this->is_class(top->native->get_name())) {
+#ifdef DEBUG_ENABLED
 			if (EngineDebugger::is_active()) {
 				GDScriptLanguage::get_singleton()->debug_break_parse(_get_debug_path(), 1, "Script inherits from native type '" + String(top->native->get_name()) + "', so it can't be assigned to an object of type: '" + p_this->get_class() + "'");
 			}
+#endif
 			ERR_FAIL_V_MSG(nullptr, "Script inherits from native type '" + String(top->native->get_name()) + "', so it can't be assigned to an object of type '" + p_this->get_class() + "'" + ".");
 		}
 	}
@@ -817,9 +819,11 @@ Error GDScript::reload(bool p_keep_state) {
 		err = parser.parse(source, path, false);
 	}
 	if (err) {
+#ifdef DEBUG_ENABLED
 		if (EngineDebugger::is_active()) {
 			GDScriptLanguage::get_singleton()->debug_break_parse(_get_debug_path(), parser.get_errors().front()->get().start_line, "Parser Error: " + parser.get_errors().front()->get().message);
 		}
+#endif
 		// 66 begin
 		const List<GDScriptParser::ParserError>::Element *e = parser.get_errors().front();
 		while (e != nullptr) {
@@ -842,9 +846,11 @@ Error GDScript::reload(bool p_keep_state) {
 #endif
 
 	if (err) {
+#ifdef DEBUG_ENABLED
 		if (EngineDebugger::is_active()) {
 			GDScriptLanguage::get_singleton()->debug_break_parse(_get_debug_path(), parser.get_errors().front()->get().start_line, "Parser Error: " + parser.get_errors().front()->get().message);
 		}
+#endif
 
 		const List<GDScriptParser::ParserError>::Element *e = parser.get_errors().front();
 		while (e != nullptr) {
@@ -864,9 +870,11 @@ Error GDScript::reload(bool p_keep_state) {
 		// TODO: Provide the script function as the first argument.
 		_err_print_error("GDScript::reload", path.is_empty() ? "built-in" : (const char *)path.utf8().get_data(), compiler.get_error_line(), ("Compile Error: " + compiler.get_error()).utf8().get_data(), false, ERR_HANDLER_SCRIPT);
 		if (can_run) {
+#ifdef DEBUG_ENABLED
 			if (EngineDebugger::is_active()) {
 				GDScriptLanguage::get_singleton()->debug_break_parse(_get_debug_path(), compiler.get_error_line(), "Parser Error: " + compiler.get_error());
 			}
+#endif
 			reloading = false;
 			return ERR_COMPILATION_FAILED;
 		} else {
@@ -2681,80 +2689,6 @@ void GDScriptLanguage::frame() {
 }
 
 /* EDITOR FUNCTIONS */
-Vector<String> GDScriptLanguage::get_reserved_words() const {
-	// Please keep alphabetical order within categories.
-	static const Vector<String> ret = {
-		// Control flow.
-		"break",
-		"continue",
-		"elif",
-		"else",
-		"for",
-		"if",
-		"match",
-		"pass",
-		"return",
-		"when",
-		"while",
-		// Declarations.
-		"class",
-		"class_name",
-		"const",
-		"enum",
-		"extends",
-		"func",
-		"namespace", // Reserved for potential future use.
-		"signal",
-		"static",
-		"trait", // Reserved for potential future use.
-		"var",
-		// Other keywords.
-		"await",
-		"breakpoint",
-		"self",
-		"super",
-		"yield", // Reserved for potential future use.
-		// Operators.
-		"and",
-		"as",
-		"in",
-		"is",
-		"not",
-		"or",
-		// Special values (tokenizer treats them as literals, not as tokens).
-		"false",
-		"null",
-		"true",
-		// Constants.
-		"INF",
-		"NAN",
-		"PI",
-		"TAU",
-		// Functions (highlighter uses global function color instead).
-		"assert",
-		"preload",
-		// Types (highlighter uses type color instead).
-		"void",
-	};
-
-	return ret;
-}
-
-bool GDScriptLanguage::is_control_flow_keyword(const String &p_keyword) const {
-	// Please keep alphabetical order.
-	return p_keyword == "break" ||
-			p_keyword == "continue" ||
-			p_keyword == "elif" ||
-			p_keyword == "else" ||
-			p_keyword == "for" ||
-			p_keyword == "if" ||
-			p_keyword == "match" ||
-			p_keyword == "pass" ||
-			p_keyword == "return" ||
-			p_keyword == "when" ||
-			p_keyword == "while";
-}
-
 bool GDScriptLanguage::handles_global_class_type(const String &p_type) const {
 	return p_type == "GDScript";
 }

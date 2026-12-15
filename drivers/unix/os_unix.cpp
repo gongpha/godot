@@ -34,6 +34,7 @@
 
 #include "core/debugger/engine_debugger.h"
 #include "core/debugger/script_debugger.h"
+#include "core/object/script_backtrace.h"
 #include "core/string/char_utils.h"
 #include "drivers/unix/dir_access_unix.h"
 #include "drivers/unix/file_access_unix.h"
@@ -122,6 +123,7 @@ static void _setup_clock() {
 
 struct sigaction old_action;
 
+#ifdef DEBUG_ENABLED
 static void handle_interrupt(int sig) {
 	if (!EngineDebugger::is_active()) {
 		return;
@@ -144,6 +146,7 @@ void OS_Unix::initialize_debugging() {
 		sigaction(SIGINT, &action, &old_action);
 	}
 }
+#endif
 
 int OS_Unix::unix_initialize_audio(int p_audio_driver) {
 	return 0;
@@ -623,9 +626,13 @@ String OS_Unix::multibyte_to_string(const String &p_encoding, const PackedByteAr
 			gd_iconv_close(ctx);
 			ERR_FAIL_V_MSG(String(), vformat("Conversion failed: %d - %s", errno, strerror(errno)));
 		}
-		int64_t rate = (chars.size()) / (p_array.size() - in_size);
+		int64_t rate = (p_array.size() - in_size) > 0 ? (chars.size()) / (p_array.size() - in_size) : 0;
 		size_t oldpos = chars.size() - out_size;
-		chars.resize(chars.size() + in_size * rate);
+		if (rate > 1) {
+			chars.resize(chars.size() + in_size * rate);
+		} else {
+			chars.resize(chars.size() + 1024);
+		}
 		out_ptr = (char *)chars.ptr() + oldpos;
 		out_size = chars.size() - oldpos;
 	}
@@ -660,9 +667,13 @@ PackedByteArray OS_Unix::string_to_multibyte(const String &p_encoding, const Str
 			gd_iconv_close(ctx);
 			ERR_FAIL_V_MSG(PackedByteArray(), vformat("Conversion failed: %d - %s", errno, strerror(errno)));
 		}
-		int64_t rate = (ret.size()) / (charstr.size() - in_size);
+		int64_t rate = (charstr.size() - in_size) > 0 ? (ret.size()) / (charstr.size() - in_size) : 0;
 		size_t oldpos = ret.size() - out_size;
-		ret.resize(ret.size() + in_size * rate);
+		if (rate > 1) {
+			ret.resize(ret.size() + in_size * rate);
+		} else {
+			ret.resize(ret.size() + 1024);
+		}
 		out_ptr = (char *)ret.ptrw() + oldpos;
 		out_size = ret.size() - oldpos;
 	}
