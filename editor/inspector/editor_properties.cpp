@@ -70,7 +70,7 @@
 #include "servers/audio/audio_server.h"
 #include "servers/display/display_server.h"
 
-#include "modules/modules_enabled.gen.h"
+#include "modules/modules_enabled.gen.h" // For visual shader.
 
 #ifdef MODULE_VISUAL_SHADER_ENABLED
 #include "modules/visual_shader/vs_nodes/visual_shader_nodes.h"
@@ -100,7 +100,8 @@ void EditorPropertyVariant::_change_type(int p_to_type) {
 
 void EditorPropertyVariant::_popup_edit_menu() {
 	if (change_type == nullptr) {
-		change_type = memnew(EditorVariantTypePopupMenu(false));
+		bool is_meta = get_edited_property().string().begins_with("metadata/");
+		change_type = memnew(EditorVariantTypePopupMenu(false, is_meta));
 		change_type->connect(SceneStringName(id_pressed), callable_mp(this, &EditorPropertyVariant::_change_type));
 		content->add_child(change_type);
 	}

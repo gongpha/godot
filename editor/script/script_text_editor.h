@@ -64,9 +64,7 @@ class ScriptTextEditor : public CodeEditorBase {
 	Label *drag_info_label = nullptr;
 
 	Vector<String> functions;
-	List<EditorLanguage::Warning> warnings;
-	List<EditorLanguage::ScriptError> errors;
-	HashMap<String, List<EditorLanguage::ScriptError>> depended_errors;
+	LocalVector<EditorLanguage::Diagnostic> diagnostics;
 	HashSet<int> safe_lines;
 
 	List<Connection> missing_connections;
@@ -96,6 +94,8 @@ class ScriptTextEditor : public CodeEditorBase {
 
 	Color warning_underline_color = Color(1, 1, 1);
 	Color error_underline_color = Color(1, 1, 1);
+
+	float unnecessary_code_opacity = 0.5;
 
 	bool theme_loaded = false;
 
@@ -157,8 +157,7 @@ protected:
 
 	void _on_caret_moved();
 
-	void _update_warnings();
-	void _update_errors();
+	void _update_diagnostics();
 
 	virtual void _code_complete_script(const String &p_code, List<EditorLanguage::CompletionOption> *r_options, bool &r_force) override;
 

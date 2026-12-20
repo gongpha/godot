@@ -791,6 +791,8 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
 		}
 	}
 
+	EDITOR_SETTING(Variant::FLOAT, PROPERTY_HINT_RANGE, "text_editor/theme/highlighting/unnecessary_code_opacity", 0.5, "0.0,1.0,0.01")
+
 	// The list is based on <https://github.com/KDE/syntax-highlighting/blob/master/data/syntax/alert.xml>.
 	_initial_set("text_editor/theme/highlighting/comment_markers/critical_list", "ALERT,ATTENTION,CAUTION,CRITICAL,DANGER,SECURITY");
 	_initial_set("text_editor/theme/highlighting/comment_markers/warning_list", "BUG,DEPRECATED,FIXME,HACK,TASK,TBD,TODO,WARNING");
@@ -907,6 +909,7 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
 	_initial_set("text_editor/completion/auto_brace_complete", true, true);
 	_initial_set("text_editor/completion/code_complete_enabled", true, true);
 	EDITOR_SETTING(Variant::FLOAT, PROPERTY_HINT_RANGE, "text_editor/completion/code_complete_delay", 0.3, "0.01,5,0.01,or_greater")
+	_initial_set("text_editor/completion/code_complete_on_period", false, true);
 	_initial_set("text_editor/completion/put_callhint_tooltip_below_current_line", true);
 	_initial_set("text_editor/completion/complete_file_paths", true);
 	_initial_set("text_editor/completion/add_type_hints", true, true);
@@ -1917,7 +1920,7 @@ void EditorSettings::load_favorites_and_recent_dirs() {
 	if (cf->load(favorite_properties_file) == OK) {
 		Vector<String> secs = cf->get_sections();
 
-		for (String &E : secs) {
+		for (const String &E : secs) {
 			PackedStringArray properties = PackedStringArray(cf->get_value(E, "properties"));
 			if (EditorNode::get_editor_data().is_type_recognized(E) || ResourceLoader::exists(E, "Script")) {
 				for (const String &property : properties) {
