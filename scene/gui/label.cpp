@@ -392,6 +392,11 @@ void Label::_shape_internal() const {
 					}
 				}
 				for (int i = 0; i < para.lines_rid.size(); i++) {
+					// 66 begin
+					if (_get_line_condense_scale(para.lines_rid[i]).width < 1.0) {
+						continue;
+					}
+					// 66 end
 					if (i < jst_to_line && horizontal_alignment == HORIZONTAL_ALIGNMENT_FILL) {
 						TS->shaped_text_fit_to_width(para.lines_rid[i], width, line_jst_flags);
 						overrun_flags.set_flag(TextServer::OVERRUN_JUSTIFICATION_AWARE);
@@ -555,6 +560,21 @@ Rect2 Label::get_line_rect(int p_line) const {
 	return Rect2();
 }
 
+// 66 begin
+Size2 Label::_get_line_condense_scale(const RID &p_line_rid) const {
+	if (!condense_to_fit || autowrap_mode != TextServer::AUTOWRAP_OFF) {
+		return Size2(1, 1);
+	}
+	int width = get_size().width - theme_cache.normal_style->get_minimum_size().width;
+	real_t line_width = TS->shaped_text_get_size(p_line_rid).width;
+	if (width <= 0 || line_width <= width) {
+		return Size2(1, 1);
+	}
+	real_t condense = width / line_width;
+	return Size2(condense, MIN(condense / minimum_condensed_width, (real_t)1.0));
+}
+// 66 end
+
 Rect2 Label::_get_line_rect(int p_para, int p_line) const {
 	// Returns a rect providing the line's horizontal offset and total size. To determine the vertical
 	// offset, use r_offset and r_line_spacing from get_layout_data.
@@ -576,6 +596,14 @@ Rect2 Label::_get_line_rect(int p_para, int p_line) const {
 	}
 	line_size.y = asc + dsc;
 	Vector2 offset;
+	// 66 begin
+	real_t condense = _get_line_condense_scale(rid).width;
+	if (condense < 1.0) {
+		offset.x = style->get_offset().x;
+		line_size.width *= condense;
+		return Rect2(offset, line_size);
+	}
+	// 66 end
 	switch (horizontal_alignment) {
 		case HORIZONTAL_ALIGNMENT_FILL:
 			if (rtl && autowrap_mode != TextServer::AUTOWRAP_OFF) {
@@ -907,6 +935,15 @@ void Label::_notification(int p_what) {
 						const Glyph *ellipsis_glyphs = TS->shaped_text_get_ellipsis_glyphs(line_rid);
 						int ellipsis_gl_size = TS->shaped_text_get_ellipsis_glyph_count(line_rid);
 
+						// 66 begin
+						Size2 condense_scale = _get_line_condense_scale(line_rid);
+						bool condensed = condense_scale.width < 1.0;
+						if (condensed) {
+							Vector2 pivot(ofs.x, ofs.y + (asc + dsc) * 0.5);
+							RenderingServer::get_singleton()->canvas_item_add_set_transform(ci, Transform2D(0.0, condense_scale, 0.0, pivot - pivot * condense_scale));
+						}
+						// 66 end
+
 						ofs.y += asc;
 
 						// Draw text effects and main texts. Note: Do not merge this into the single loop iteration, to prevent overlaps.
@@ -970,6 +1007,12 @@ void Label::_notification(int p_what) {
 							draw_text(rtl, ellipsis_pos, ellipsis_gl_size, ellipsis_glyphs, trim_chars, para.start, visible_chars, trim_glyphs_ltr, processed_glyphs_step, processed_glyphs, visible_glyphs, trim_glyphs_rtl, total_glyphs, ci, ofs, gl_size, trim_pos, glyphs, font_color, draw_glyph);
 						}
 
+						// 66 begin
+						if (condensed) {
+							RenderingServer::get_singleton()->canvas_item_add_set_transform(ci, Transform2D());
+						}
+						// 66 end
+
 						processed_glyphs = processed_glyphs_step;
 						ofs.y += dsc + line_spacing;
 					}
@@ -1022,6 +1065,7 @@ Rect2 Label::get_character_bounds(int p_pos) const {
 				RID line_rid = para.lines_rid[i];
 				Rect2 line_rect = _get_line_rect(p, i);
 				ofs.x = line_rect.position.x;
+				float condense = _get_line_condense_scale(line_rid).width; // 66
 
 				int v_size = TS->shaped_text_get_glyph_count(line_rid);
 				const Glyph *glyphs = TS->shaped_text_get_glyphs(line_rid);
@@ -1035,8 +1079,8 @@ Rect2 Label::get_character_bounds(int p_pos) const {
 								advance += glyphs[j + k].advance;
 							}
 							Rect2 rect;
-							rect.position = ofs + Vector2(gl_off, 0);
-							rect.size = Vector2(advance, line_rect.size.y);
+							rect.position = ofs + Vector2(gl_off * condense, 0); // 66
+							rect.size = Vector2(advance * condense, line_rect.size.y); // 66
 							return rect;
 						}
 					}
@@ -1081,7 +1125,7 @@ Size2 Label::get_minimum_size() const {
 		}
 		return Size2(1, min_size.height) + min_style;
 	} else {
-		if (clip || overrun_behavior != TextServer::OVERRUN_NO_TRIMMING || resize_font_to_fit) {
+		if (clip || overrun_behavior != TextServer::OVERRUN_NO_TRIMMING || resize_font_to_fit || condense_to_fit) { // 66
 			min_size.width = 1;
 		}
 		return min_size + min_style;
@@ -1392,6 +1436,41 @@ int Label::get_rendered_font_size() const {
 	return current_fitted_font_size > 0 ? current_fitted_font_size : (settings.is_valid() ? settings->get_font_size() : theme_cache.font_size);
 }
 
+// 66 begin
+void Label::set_condense_to_fit(bool p_enabled) {
+	if (condense_to_fit == p_enabled) {
+		return;
+	}
+
+	condense_to_fit = p_enabled;
+	for (Paragraph &para : paragraphs.write) {
+		para.lines_dirty = true;
+	}
+	queue_redraw();
+	update_minimum_size();
+}
+
+bool Label::is_condense_to_fit_enabled() const {
+	return condense_to_fit;
+}
+
+void Label::set_minimum_condensed_width(float p_ratio) {
+	p_ratio = CLAMP(p_ratio, 0.01f, 1.0f);
+	if (minimum_condensed_width == p_ratio) {
+		return;
+	}
+
+	minimum_condensed_width = p_ratio;
+	if (condense_to_fit) {
+		queue_redraw();
+	}
+}
+
+float Label::get_minimum_condensed_width() const {
+	return minimum_condensed_width;
+}
+// 66 end
+
 void Label::set_clip_text(bool p_clip) {
 	if (clip == p_clip) {
 		return;
@@ -1621,6 +1700,13 @@ void Label::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_maximum_font_size"), &Label::get_maximum_font_size);
 	ClassDB::bind_method(D_METHOD("get_rendered_font_size"), &Label::get_rendered_font_size);
 
+	// 66 begin
+	ClassDB::bind_method(D_METHOD("set_condense_to_fit", "enabled"), &Label::set_condense_to_fit);
+	ClassDB::bind_method(D_METHOD("is_condense_to_fit_enabled"), &Label::is_condense_to_fit_enabled);
+	ClassDB::bind_method(D_METHOD("set_minimum_condensed_width", "ratio"), &Label::set_minimum_condensed_width);
+	ClassDB::bind_method(D_METHOD("get_minimum_condensed_width"), &Label::get_minimum_condensed_width);
+	// 66 end
+
 	ClassDB::bind_method(D_METHOD("get_character_bounds", "pos"), &Label::get_character_bounds);
 
 	ADD_PROPERTY(PropertyInfo(Variant::STRING, "text", PROPERTY_HINT_MULTILINE_TEXT), "set_text", "get_text");
@@ -1642,6 +1728,12 @@ void Label::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "resize_font_to_fit", PROPERTY_HINT_GROUP_ENABLE), "set_resize_font_to_fit", "is_resize_font_to_fit_enabled");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "minimum_font_size", PROPERTY_HINT_RANGE, "1,256,1,or_greater"), "set_minimum_font_size", "get_minimum_font_size");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "maximum_font_size", PROPERTY_HINT_RANGE, "1,256,1,or_greater"), "set_maximum_font_size", "get_maximum_font_size");
+
+	// 66 begin
+	ADD_GROUP("Condense to Fit", "");
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "condense_to_fit", PROPERTY_HINT_GROUP_ENABLE), "set_condense_to_fit", "is_condense_to_fit_enabled");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "minimum_condensed_width", PROPERTY_HINT_RANGE, "0.1,1,0.01"), "set_minimum_condensed_width", "get_minimum_condensed_width");
+	// 66 end
 
 	ADD_GROUP("Displayed Text", "");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "lines_skipped", PROPERTY_HINT_RANGE, "0,999,1"), "set_lines_skipped", "get_lines_skipped");

@@ -63,6 +63,12 @@
 		<member name="clip_text" type="bool" setter="set_clip_text" getter="is_clipping_text" default="false">
 			If [code]true[/code], the Label only shows the text that fits inside its bounding rectangle and will clip text horizontally.
 		</member>
+		<!-- 66 begin -->
+		<member name="condense_to_fit" type="bool" setter="set_condense_to_fit" getter="is_condense_to_fit_enabled" default="false">
+			If [code]true[/code], a line that is wider than the node's bounding rectangle is drawn narrower until it fits, without changing its height. Each line is condensed on its own, and a line that fits is drawn as usual. The text no longer affects the minimum width of this [Label]. Has no effect unless [member autowrap_mode] is [constant TextServer.AUTOWRAP_OFF]. See also [member minimum_condensed_width].
+			[b]Note:[/b] With the default [member visible_characters_behavior], only the visible part of the text is measured. Use [constant TextServer.VC_CHARS_AFTER_SHAPING] to keep the width steady while the text is being revealed.
+		</member>
+		<!-- 66 end -->
 		<member name="ellipsis_char" type="String" setter="set_ellipsis_char" getter="get_ellipsis_char" default="&quot;…&quot;">
 			Ellipsis character used for text clipping.
 		</member>
@@ -87,6 +93,11 @@
 		<member name="maximum_font_size" type="int" setter="set_maximum_font_size" getter="get_maximum_font_size" default="60">
 			The maximum font size used when [member resize_font_to_fit] is enabled. If [member minimum_font_size] is greater than [member maximum_font_size], the minimum font size takes precedence.
 		</member>
+		<!-- 66 begin -->
+		<member name="minimum_condensed_width" type="float" setter="set_minimum_condensed_width" getter="get_minimum_condensed_width" default="0.5">
+			The narrowest a line gets when [member condense_to_fit] is enabled, relative to its normal width. A line that still doesn't fit is also drawn lower.
+		</member>
+		<!-- 66 end -->
 		<member name="minimum_font_size" type="int" setter="set_minimum_font_size" getter="get_minimum_font_size" default="10">
 			The minimum font size used when [member resize_font_to_fit] is enabled. Also determines the minimum vertical size of this [Label], potentially used by a parent [Container]. If [member minimum_font_size] is greater than [member maximum_font_size], the minimum font size takes precedence.
 		</member>

@@ -83,6 +83,11 @@ private:
 	int maximum_font_size = 60;
 	mutable int current_fitted_font_size = -1;
 
+	// 66 begin
+	bool condense_to_fit = false;
+	float minimum_condensed_width = 0.5;
+	// 66 end
+
 	Ref<LabelSettings> settings;
 
 	struct ThemeCache {
@@ -102,6 +107,7 @@ private:
 	} theme_cache;
 
 	Rect2 _get_line_rect(int p_para, int p_line) const;
+	Size2 _get_line_condense_scale(const RID &p_line_rid) const; // 66
 	void _ensure_shaped() const;
 	void _update_visible() const;
 	void _shape() const;
@@ -157,6 +163,14 @@ public:
 	int get_maximum_font_size() const;
 
 	int get_rendered_font_size() const;
+
+	// 66 begin
+	void set_condense_to_fit(bool p_enabled);
+	bool is_condense_to_fit_enabled() const;
+
+	void set_minimum_condensed_width(float p_ratio);
+	float get_minimum_condensed_width() const;
+	// 66 end
 
 	void set_structured_text_bidi_override(TextServer::StructuredTextParser p_parser);
 	TextServer::StructuredTextParser get_structured_text_bidi_override() const;
