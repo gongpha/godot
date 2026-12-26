@@ -2280,7 +2280,7 @@ void RendererSceneCull::_light_instance_setup_directional_shadow(int p_shadow_in
 		// 66 end
 
 		// If cascade is within volumetric fog distance, it's possible to observe shadows outside of the receiver bounds so ground clipping is disabled
-		real_t receiver_floor = split_begin < p_fog_length ? -Math::INF : p_ground_level;
+		real_t receiver_floor = split_near < p_fog_length ? -Math::INF : p_ground_level; // 66
 		light_culler->prepare_directional_light_cascade(p_shadow_index, i, receiver_frustum_planes, endpoints, receiver_floor);
 
 		// obtain the light frustum ranges (given endpoints)
